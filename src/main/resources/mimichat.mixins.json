@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.example.mimichat.mixin",
+  "refmap": "mimichat-refmap.json",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BoryaShelterMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
