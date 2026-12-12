@@ -251,7 +251,7 @@ public final class BoryaTaskController implements ModInitializer {
         player.sendMessage(Text.literal("§d[Borya] §f" + message), false);
     }
 
-        public static void suppressRainShelterGoals(net.minecraft.entity.mob.MobEntity buddy) {
+     public static void suppressRainShelterGoals(net.minecraft.entity.mob.MobEntity buddy) {
         if (buddy == null || !hasPriorityTask(buddy)) return;
         try {
             Object selector = null;
@@ -267,13 +267,16 @@ public final class BoryaTaskController implements ModInitializer {
                 if (java.util.Set.class.isAssignableFrom(f.getType())) {
                     f.setAccessible(true);
                     java.util.Set<?> goals = (java.util.Set<?>) f.get(selector);
-                    for (Object pg : goals) {
+                    java.util.Iterator<?> it = goals.iterator();
+                    while (it.hasNext()) {
+                        Object pg = it.next();
                         for (java.lang.reflect.Field gf : pg.getClass().getDeclaredFields()) {
                             if (net.minecraft.entity.ai.goal.Goal.class.isAssignableFrom(gf.getType())) {
                                 gf.setAccessible(true);
                                 Object g = gf.get(pg);
                                 if (g != null && g.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("shelter")) {
                                     ((net.minecraft.entity.ai.goal.Goal) g).stop();
+                                    it.remove();
                                 }
                             }
                         }
