@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Explicit player commands temporarily outrank mcfriend's autonomous shelter behavior. */
-@Mixin(targets = "net.donila.friend.task.Shelter")
+@Mixin(targets = "net.donila.friend.task.Shelter", remap = false)
 public abstract class BoryaShelterMixin {
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true, remap = false)
     private void mimichat$prioritizeExplicitTask(@Coerce Object borya, CallbackInfo ci) {
