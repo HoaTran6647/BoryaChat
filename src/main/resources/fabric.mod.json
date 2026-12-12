@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "mimichat",
+  "version": "${version}",
+  "name": "MimiChat Ultimate - Borya Companion",
+  "description": "Unified Borya companion: original dialogue, server-side navigation and tasks, persistent memory, relationship, mood and natural Vietnamese chat.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.mimichat.BoryaTaskController"
+    ],
+    "client": [
+      "com.example.mimichat.MimiChatClient",
+      "com.example.mimichat.natural.BoryaNaturalClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.17.2",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "mcfriend": ">=1.5.1"
+  },
+  "mixins": [
+    "mimichat.mixins.json"
+  ]
+}
