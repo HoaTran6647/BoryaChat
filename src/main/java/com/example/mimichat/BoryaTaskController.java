@@ -137,6 +137,7 @@ public final class BoryaTaskController implements ModInitializer {
                 SESSIONS.remove(playerId);
                 continue;
             }
+            suppressRainShelterGoals(buddy);
 
             if (session.state() == State.WORK) {
                 if (session.ticksLeft() <= 1) {
@@ -250,3 +251,21 @@ public final class BoryaTaskController implements ModInitializer {
         player.sendMessage(Text.literal("§d[Borya] §f" + message), false);
     }
 }
+    /** Tạm dừng hành vi trú mưa của mcfriend bằng Reflection khi Borya đang có lệnh ưu tiên từ chủ nhân */
+    public static void suppressRainShelterGoals(net.minecraft.entity.mob.MobEntity buddy) {
+        if (buddy == null || !hasPriorityTask(buddy)) return;
+        try {
+            java.lang.reflect.Field goalsField = net.minecraft.entity.ai.goal.GoalSelector.class.getDeclaredField("goals");
+            goalsField.setAccessible(true);
+            java.util.Set<?> goals = (java.util.Set<?>) goalsField.get(buddy.goalSelector);
+            for (Object prioritizedGoal : goals) {
+                java.lang.reflect.Field goalField = prioritizedGoal.getClass().getDeclaredField("goal");
+                goalField.setAccessible(true);
+                Object innerGoal = goalField.get(prioritizedGoal);
+                if (innerGoal != null && innerGoal.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("shelter")) {
+                    java.lang.reflect.Method stopMethod = prioritizedGoal.getClass().getMethod("stop");
+                    stopMethod.invoke(prioritizedGoal);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
