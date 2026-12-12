@@ -1,0 +1,16 @@
+pluginManagement {
+    repositories {
+        // Keep the Google Maven Central mirror first, as requested.
+        maven {
+            name = 'GoogleMavenCentralMirror'
+            url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+        }
+        maven {
+            name = 'Fabric'
+            url = uri('https://maven.fabricmc.net/')
+        }
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'MimiChat-Ultimate'

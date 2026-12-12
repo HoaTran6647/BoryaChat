@@ -1,0 +1,66 @@
+plugins {
+    id 'fabric-loom' version '1.9.2'
+}
+
+group = 'com.mimichat'
+version = '2.0.0'
+base {
+    archivesName = 'mimichat-ultimate'
+}
+
+repositories {
+    // Google-hosted Maven Central mirror first to reduce Maven Central 429 responses.
+    maven {
+        name = 'GoogleMavenCentralMirror'
+        url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+    }
+    maven {
+        name = 'Fabric'
+        url = uri('https://maven.fabricmc.net/')
+    }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.17.2'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.19+1.21.1'
+
+    // Compile-time Mixin annotations and refmap generation for the rain-priority hook.
+    compileOnly 'net.fabricmc:sponge-mixin:0.15.0+mixin.0.8.7'
+    annotationProcessor 'net.fabricmc:sponge-mixin:0.15.0+mixin.0.8.7'
+
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        mimichat {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+    mixin {
+        defaultRefmapName = 'mimichat-refmap.json'
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
