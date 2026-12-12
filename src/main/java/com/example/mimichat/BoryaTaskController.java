@@ -269,3 +269,4 @@ public final class BoryaTaskController implements ModInitializer {
             }
         } catch (Throwable ignored) {}
     }
+}
