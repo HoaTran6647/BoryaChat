@@ -251,20 +251,33 @@ public final class BoryaTaskController implements ModInitializer {
         player.sendMessage(Text.literal("§d[Borya] §f" + message), false);
     }
 
-    /** Tạm dừng hành vi trú mưa của mcfriend bằng Reflection khi Borya đang có lệnh ưu tiên từ chủ nhân */
-    public static void suppressRainShelterGoals(net.minecraft.entity.mob.MobEntity buddy) {
+        public static void suppressRainShelterGoals(net.minecraft.entity.mob.MobEntity buddy) {
         if (buddy == null || !hasPriorityTask(buddy)) return;
         try {
-            java.lang.reflect.Field goalsField = net.minecraft.entity.ai.goal.GoalSelector.class.getDeclaredField("goals");
-            goalsField.setAccessible(true);
-            java.util.Set<?> goals = (java.util.Set<?>) goalsField.get(buddy.goalSelector);
-            for (Object prioritizedGoal : goals) {
-                java.lang.reflect.Field goalField = prioritizedGoal.getClass().getDeclaredField("goal");
-                goalField.setAccessible(true);
-                Object innerGoal = goalField.get(prioritizedGoal);
-                if (innerGoal != null && innerGoal.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("shelter")) {
-                    java.lang.reflect.Method stopMethod = prioritizedGoal.getClass().getMethod("stop");
-                    stopMethod.invoke(prioritizedGoal);
+            Object selector = null;
+            for (java.lang.reflect.Field f : net.minecraft.entity.mob.MobEntity.class.getDeclaredFields()) {
+                if (f.getType() == net.minecraft.entity.ai.goal.GoalSelector.class) {
+                    f.setAccessible(true);
+                    selector = f.get(buddy);
+                    break;
+                }
+            }
+            if (selector == null) return;
+            for (java.lang.reflect.Field f : net.minecraft.entity.ai.goal.GoalSelector.class.getDeclaredFields()) {
+                if (java.util.Set.class.isAssignableFrom(f.getType())) {
+                    f.setAccessible(true);
+                    java.util.Set<?> goals = (java.util.Set<?>) f.get(selector);
+                    for (Object pg : goals) {
+                        for (java.lang.reflect.Field gf : pg.getClass().getDeclaredFields()) {
+                            if (net.minecraft.entity.ai.goal.Goal.class.isAssignableFrom(gf.getType())) {
+                                gf.setAccessible(true);
+                                Object g = gf.get(pg);
+                                if (g != null && g.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("shelter")) {
+                                    ((net.minecraft.entity.ai.goal.Goal) g).stop();
+                                }
+                            }
+                        }
+                    }
                 }
             }
         } catch (Throwable ignored) {}
