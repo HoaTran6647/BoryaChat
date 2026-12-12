@@ -250,7 +250,7 @@ public final class BoryaTaskController implements ModInitializer {
     private static void tell(ServerPlayerEntity player, String message) {
         player.sendMessage(Text.literal("§d[Borya] §f" + message), false);
     }
-}
+
     /** Tạm dừng hành vi trú mưa của mcfriend bằng Reflection khi Borya đang có lệnh ưu tiên từ chủ nhân */
     public static void suppressRainShelterGoals(net.minecraft.entity.mob.MobEntity buddy) {
         if (buddy == null || !hasPriorityTask(buddy)) return;
