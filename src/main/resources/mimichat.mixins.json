@@ -5,7 +5,6 @@
   "refmap": "mimichat-refmap.json",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BoryaShelterMixin"
   ],
   "injectors": {
     "defaultRequire": 1
