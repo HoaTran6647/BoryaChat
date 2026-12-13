@@ -340,18 +340,31 @@ public final class MimiChatClient implements ClientModInitializer {
             return pick("Ok, mình dừng dẫn đường tại đây nhé!");
         }
 
-                if (hasPhrase(rest, "tim lang", "dan di lang", "ngoi lang", "village")) {
+                        if (hasPhrase(rest, "tim lang khac", "lang khac")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("village:new"));
+            return pick("Ok, để mình dò tìm một ngôi làng mới khác ở phía xa xem sao!");
+        }
+        if (hasPhrase(rest, "tim lang", "dan den lang", "dan toi lang", "ngoi lang", "village")) {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("village"));
-            return pick("Để mình dò xem quanh đây có ngôi làng nào không nhé!", "Chờ chút, mình đang ngửi hướng gió tìm làng gần nhất đây!");
+            return pick("Được thôi, để mình dò xem quanh đây có ngôi làng nào gần nhất không nhé!");
         }
-        if (hasPhrase(rest, "tim ham mo", "tim mo", "mineshaft")) {
+        if (hasPhrase(rest, "tim ham mo khac", "tim mo khac", "mo khac")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("mineshaft:new"));
+            return pick("Được luôn, mình sẽ tìm một khu mỏ mới khác hẳn chỗ cũ nhé!");
+        }
+        if (hasPhrase(rest, "tim ham mo", "tim mo", "ham mo", "khu mo", "mineshaft")) {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("mineshaft"));
-            return pick("Để mình dò xem bên dưới có hầm mỏ bỏ hoang nào không nhé!");
+            return pick("Để mình dò đường tới khu mỏ gần nhất cho chủ nhân nhé!");
         }
-                if (hasPhrase(rest, "tim rung", "khu rung", "forest")) {
+        if (hasPhrase(rest, "tim rung khac", "rung khac")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("forest:new"));
+            return pick("Ok, để mình tìm một khu rừng mới khác nhé!");
+        }
+        if (hasPhrase(rest, "tim rung", "khu rung", "forest")) {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("forest"));
             return pick("Để mình dò xem quanh đây có khu rừng nào gần nhất không nhé!");
         }
+
 
         if (hasPhrase(rest, "di phieu luu", "kham pha", "dan duong", "dan di tim", "dan minh di", "di choi", "dao choi")) {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("explore"));
