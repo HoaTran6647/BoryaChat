@@ -145,7 +145,7 @@ public final class BoryaTaskController implements ModInitializer {
             }
             suppressRainShelterGoals(buddy);
  
-                                    if (session.state() == State.FOLLOW && player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
+                                                if (session.state() == State.FOLLOW && player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
                 if (buddy.getVehicle() != boat && !(buddy.squaredDistanceTo(boat) > 36.0) && !(boat.getPassengerList().size() > 1)) {
                     buddy.startRiding(boat, true);
                 }
@@ -154,9 +154,12 @@ public final class BoryaTaskController implements ModInitializer {
                 net.minecraft.entity.vehicle.BoatEntity boat = null;
                 if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity b) {
                     boat = b;
+                } else if (player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity playerBoat && !(playerBoat.getPassengerList().size() > 1) && !(buddy.squaredDistanceTo(playerBoat) > 64.0)) {
+                    buddy.startRiding(playerBoat, true);
+                    boat = playerBoat;
                 } else {
                     for (net.minecraft.entity.vehicle.BoatEntity nearBoat : world.getEntitiesByClass(
-                            net.minecraft.entity.vehicle.BoatEntity.class, buddy.getBoundingBox().expand(4.0), e -> e.getPassengerList().isEmpty())) {
+                            net.minecraft.entity.vehicle.BoatEntity.class, buddy.getBoundingBox().expand(5.0), e -> !(e.getPassengerList().size() > 1))) {
                         buddy.startRiding(nearBoat, true);
                         boat = nearBoat;
                         break;
@@ -170,7 +173,7 @@ public final class BoryaTaskController implements ModInitializer {
                         float yaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
                         boat.setYaw(yaw);
                         buddy.setYaw(yaw);
-                        double speed = boat.getPassengerList().contains(player) ? 0.32 : 0.05;
+                        double speed = boat.getPassengerList().contains(player) ? 0.45 : 0.12;
                         boat.setVelocity((dx / dist) * speed, boat.getVelocity().y, (dz / dist) * speed);
                         boat.velocityModified = true;
                     }
@@ -179,6 +182,7 @@ public final class BoryaTaskController implements ModInitializer {
             } else if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity) {
                 buddy.stopRiding();
             }
+
 
             if (session.state() == State.WORK) {
                 if (session.ticksLeft() <= 1) {
