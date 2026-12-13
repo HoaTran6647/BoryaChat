@@ -335,6 +335,11 @@ public final class MimiChatClient implements ClientModInitializer {
             triggerTask(buddy, name, "stay");
             return pick("Rõ rồi! Mình sẽ đứng yên ở đây chờ bạn quay lại!", "Ok, mình không chạy lung tung đâu!");
         }
+                if (hasPhrase(rest, "dung dan", "ngung dan", "thoi khong tim nua")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("stop"));
+            return pick("Ok, mình dừng dẫn đường tại đây nhé!");
+        }
+
                 if (hasPhrase(rest, "tim lang", "dan di lang", "ngoi lang", "village")) {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("village"));
             return pick("Để mình dò xem quanh đây có ngôi làng nào không nhé!", "Chờ chút, mình đang ngửi hướng gió tìm làng gần nhất đây!");
@@ -347,10 +352,7 @@ public final class MimiChatClient implements ClientModInitializer {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("explore"));
             return pick("Đi thôi! Để mình chạy trước dẫn đường cho bạn khám phá vùng đất mới nhé!");
         }
-        if (hasPhrase(rest, "dung dan", "ngung dan", "thoi khong tim nua")) {
-            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("stop"));
-            return pick("Ok, mình dừng dẫn đường tại đây nhé!");
-        }        
+                
         if (hasPhrase(rest, "bao xa", "sap toi chua", "toi chua", "con xa khong")) {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("status"));
             return pick("Để mình ngó xem còn bao xa nữa nhé!");
