@@ -89,15 +89,18 @@ public final class BoryaTaskController implements ModInitializer {
         }
 
         BlockPos origin = player.getBlockPos();
+                boolean findNew = request.endsWith(":new");
+        String target = findNew ? request.substring(0, request.length() - 4) : request;
         BlockPos prevDest = LAST_DESTINATIONS.get(player.getUuid());
-        if (prevDest != null && !(origin.getSquaredDistance(prevDest) > 14400.0)) {
+        if (findNew && prevDest != null && !(origin.getSquaredDistance(prevDest) > 14400.0)) {
             double angle = world.random.nextDouble() * Math.PI * 2.0;
             origin = origin.add((int) (Math.cos(angle) * 320), 0, (int) (Math.sin(angle) * 320));
         }
 
         BlockPos destination = null;
         String label;
-        switch (request) {
+        switch (target) {
+
             case "village" -> {
                 destination = world.locateStructure(StructureTags.VILLAGE, origin, 64, false);
                 label = "ngôi làng gần nhất";
