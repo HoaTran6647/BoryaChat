@@ -348,6 +348,11 @@ public final class MimiChatClient implements ClientModInitializer {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("mineshaft"));
             return pick("Để mình dò xem bên dưới có hầm mỏ bỏ hoang nào không nhé!");
         }
+                if (hasPhrase(rest, "tim rung", "khu rung", "forest")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("forest"));
+            return pick("Để mình dò xem quanh đây có khu rừng nào gần nhất không nhé!");
+        }
+
         if (hasPhrase(rest, "di phieu luu", "kham pha", "dan duong", "dan di tim", "dan minh di", "di choi", "dao choi")) {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("explore"));
             return pick("Đi thôi! Để mình chạy trước dẫn đường cho bạn khám phá vùng đất mới nhé!");
