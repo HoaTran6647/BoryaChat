@@ -99,6 +99,12 @@ public final class BoryaTaskController implements ModInitializer {
                 destination = world.locateStructure(StructureTags.MINESHAFT, origin, 64, false);
                 label = "hầm mỏ bỏ hoang";
             }
+            case "forest" -> {
+                var found = world.locateBiome(b -> b.isIn(net.minecraft.registry.tag.BiomeTags.IS_FOREST), origin, 1600, 32, 64);
+                destination = found != null ? found.getFirst() : null;
+                label = "khu rừng gần nhất";
+            }
+
             default -> {
                 destination = world.locateStructure(StructureTags.VILLAGE, origin, 40, false);
                 label = "ngôi làng gần đây";
