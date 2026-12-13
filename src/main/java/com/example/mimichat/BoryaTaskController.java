@@ -31,6 +31,7 @@ public final class BoryaTaskController implements ModInitializer {
                            int ticksLeft, int warningCooldown, int stuckTicks, int refreshTicks) { }
 
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
+    private static final Map<UUID, BlockPos> LAST_DESTINATIONS = new ConcurrentHashMap<>();
     private static final double BORYA_SEARCH_RANGE = 24.0;
     private static final double FOLLOW_STOP_DISTANCE = 2.8;
 
@@ -88,6 +89,12 @@ public final class BoryaTaskController implements ModInitializer {
         }
 
         BlockPos origin = player.getBlockPos();
+        BlockPos prevDest = LAST_DESTINATIONS.get(player.getUuid());
+        if (prevDest != null && !(origin.getSquaredDistance(prevDest) > 14400.0)) {
+            double angle = world.random.nextDouble() * Math.PI * 2.0;
+            origin = origin.add((int) (Math.cos(angle) * 320), 0, (int) (Math.sin(angle) * 320));
+        }
+
         BlockPos destination = null;
         String label;
         switch (request) {
@@ -123,6 +130,7 @@ public final class BoryaTaskController implements ModInitializer {
         }
         SESSIONS.put(player.getUuid(), new Session(buddy.getUuid(), State.GUIDE,
                 destination, label, 3600, 0, 0, 0));
+                LAST_DESTINATIONS.put(player.getUuid(), destination);
         int distance = (int) Math.sqrt(origin.getSquaredDistance(destination));
         tell(player, "Mình tìm thấy " + label + ", cách khoảng " + distance + " block. Đi theo mình nào!");
     }
