@@ -139,20 +139,46 @@ public final class BoryaTaskController implements ModInitializer {
             }
             ServerWorld world = player.getServerWorld();
             Entity entity = world.getEntity(session.buddyId());
-                        if (session.state() == State.FOLLOW && player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
-                if (buddy.getVehicle() != boat && buddy.squaredDistanceTo(boat)  6.0) {
-                    float yaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
-                    boat.setYaw(yaw);
-                    buddy.setYaw(yaw);
-                    double speed = boat.getPassengerList().contains(player) ? 0.32 : 0.05;
-                    boat.setVelocity((dx / dist) * speed, boat.getVelocity().y, (dz / dist) * speed);
-                    boat.velocityModified = true;
-                }
+                       if (!(entity instanceof MobEntity buddy) || !buddy.isAlive()) {
+                SESSIONS.remove(playerId);
                 continue;
+            }
+            suppressRainShelterGoals(buddy);
+ 
+                                    if (session.state() == State.FOLLOW && player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
+                if (buddy.getVehicle() != boat && !(buddy.squaredDistanceTo(boat) > 36.0) && !(boat.getPassengerList().size() > 1)) {
+                    buddy.startRiding(boat, true);
+                }
+                if (buddy.getVehicle() == boat) continue;
+            } else if (session.state() == State.GUIDE) {
+                net.minecraft.entity.vehicle.BoatEntity boat = null;
+                if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity b) {
+                    boat = b;
+                } else {
+                    for (net.minecraft.entity.vehicle.BoatEntity nearBoat : world.getEntitiesByClass(
+                            net.minecraft.entity.vehicle.BoatEntity.class, buddy.getBoundingBox().expand(4.0), e -> e.getPassengerList().isEmpty())) {
+                        buddy.startRiding(nearBoat, true);
+                        boat = nearBoat;
+                        break;
+                    }
+                }
+                if (boat != null && buddy.getVehicle() == boat) {
+                    double dx = session.destination().getX() - boat.getX();
+                    double dz = session.destination().getZ() - boat.getZ();
+                    double dist = Math.hypot(dx, dz);
+                    if (dist > 6.0) {
+                        float yaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
+                        boat.setYaw(yaw);
+                        buddy.setYaw(yaw);
+                        double speed = boat.getPassengerList().contains(player) ? 0.32 : 0.05;
+                        boat.setVelocity((dx / dist) * speed, boat.getVelocity().y, (dz / dist) * speed);
+                        boat.velocityModified = true;
+                    }
+                    continue;
+                }
             } else if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity) {
                 buddy.stopRiding();
             }
-
 
             if (session.state() == State.WORK) {
                 if (session.ticksLeft() <= 1) {
