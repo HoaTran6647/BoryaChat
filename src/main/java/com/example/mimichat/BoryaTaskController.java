@@ -139,11 +139,20 @@ public final class BoryaTaskController implements ModInitializer {
             }
             ServerWorld world = player.getServerWorld();
             Entity entity = world.getEntity(session.buddyId());
-            if (!(entity instanceof MobEntity buddy) || !buddy.isAlive()) {
-                SESSIONS.remove(playerId);
+                        if (session.state() == State.FOLLOW && player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
+                if (buddy.getVehicle() != boat && buddy.squaredDistanceTo(boat)  6.0) {
+                    float yaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
+                    boat.setYaw(yaw);
+                    buddy.setYaw(yaw);
+                    double speed = boat.getPassengerList().contains(player) ? 0.32 : 0.05;
+                    boat.setVelocity((dx / dist) * speed, boat.getVelocity().y, (dz / dist) * speed);
+                    boat.velocityModified = true;
+                }
                 continue;
+            } else if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity) {
+                buddy.stopRiding();
             }
-            suppressRainShelterGoals(buddy);
+
 
             if (session.state() == State.WORK) {
                 if (session.ticksLeft() <= 1) {
