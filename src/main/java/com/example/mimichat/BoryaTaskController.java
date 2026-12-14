@@ -159,9 +159,6 @@ public final class BoryaTaskController implements ModInitializer {
                                                 if (session.state() == State.FOLLOW && player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
                 if (buddy.getVehicle() != boat && !(buddy.squaredDistanceTo(boat) > 36.0) && !(boat.getPassengerList().size() > 1)) {
                     buddy.startRiding(boat, true);
-            if (session.state() == State.FOLLOW && player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
-                if (buddy.getVehicle() != boat && !(buddy.squaredDistanceTo(boat) > 36.0) && !(boat.getPassengerList().size() > 1)) {
-                    buddy.startRiding(boat, true);
                 }
                 if (buddy.getVehicle() == boat) continue;
             } else if (session.state() == State.GUIDE) {
@@ -296,7 +293,7 @@ public final class BoryaTaskController implements ModInitializer {
         }
         }
     }
-}
+
     /** Used by the shelter mixin to let an explicit player task outrank idle rain sheltering. */
     public static boolean hasPriorityTask(Object entity) {
         if (!(entity instanceof Entity target)) return false;
