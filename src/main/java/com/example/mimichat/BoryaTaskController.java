@@ -296,7 +296,7 @@ public final class BoryaTaskController implements ModInitializer {
         }
         }
     }
-
+}
     /** Used by the shelter mixin to let an explicit player task outrank idle rain sheltering. */
     public static boolean hasPriorityTask(Object entity) {
         if (!(entity instanceof Entity target)) return false;
