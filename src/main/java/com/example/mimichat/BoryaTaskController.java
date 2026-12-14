@@ -235,9 +235,6 @@ public final class BoryaTaskController implements ModInitializer {
                             player.startRiding(boat, true);
                         }
                     }
-                    if (!boat.getPassengerList().contains(player) && player.squaredDistanceTo(boat) <= 25.0 && boat.getPassengerList().size() < 2) {
-                        player.startRiding(boat, true);
-                    }
 
                     if (buddy.getVehicle() == boat && boat.getFirstPassenger() == buddy) {
                         double dx = session.destination().getX() - boat.getX();
