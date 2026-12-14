@@ -166,7 +166,7 @@ public final class BoryaTaskController implements ModInitializer {
             Session session = entry.getValue();
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(playerId);
             if (player == null || !player.isAlive() || (session.state() == State.GUIDE && session.ticksLeft() <= 0)) {
-                if (entity instanceof MobEntity b && b.hasVehicle()) b.stopRiding();
+                if (buddy.hasVehicle()) buddy.stopRiding();
                 SESSIONS.remove(playerId);
                 continue;
             }
