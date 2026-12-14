@@ -48,8 +48,27 @@ public final class BoryaNaturalClient implements ClientModInitializer {
         String message = normalize(rawMessage);
         if (!hasNearbyBorya(client)) return true;
 
-        // Tự động ghi nhận kỷ niệm khi người chơi giao việc hoặc dẫn đường (rồi nhường lệnh cho Mod-Bo xử lý)
-        if (containsAny(message, "chat go", "chat cay", "don go", "don cay", "lay go", "dao mo", "dao da", "khai khoang", "di san", "kiem an", "san ban", "cau ca", "bat ca", "trong trot", "trong cay", "lam ruong", "gieo hat", "thu hoach", "chan nuoi", "cho an", "xay nha", "xay dung", "nau an", "nuong thit", "bao ve", "canh gac", "cat do", "bo vao ruong", "ve nha", "dung yen", "dung lai", "di theo", "theo minh", "tim lang", "tim ham mo", "phieu luu", "dan duong", "dung dan", "bao xa", "sap toi chua")) {
+        // Tự động ghi nhận kỷ niệm khi người chơi giao việc hoặc dẫn đường (rồi nhường lệnh cho MimiChat xử lý)
+        if (containsAny(message,
+                "chat go", "chat cay", "don go", "don cay", "lay go", "tim go", "kiem go",
+                "dao mo", "dao da", "khai khoang", "xuong ham", "vao hang", "vo hang", "vo da", "tim kim cuong", "di mine",
+                "di san", "kiem an", "san ban", "san thit", "tim do an", "kiem do an", "doi qua", "tim thuc an", "kiem thit",
+                "cau ca", "bat ca",
+                "trong trot", "trong cay", "lam ruong", "gieo hat", "thu hoach", "trong lua", "lam vuon",
+                "chan nuoi", "cho an", "nuoi thu", "nhan giong",
+                "xay nha", "xay dung", "dung nha", "xay cong trinh", "cu tru",
+                "nau an", "nuong thit", "nuong ca", "nau do an", "lam do an",
+                "bao ve", "canh gac", "danh quai", "chien dau", "ho ve",
+                "cat do", "bo vao ruong", "don tui", "cat vao ruong",
+                "ve nha", "go home",
+                "dung yen", "dung lai", "cho o day", "doi o day", "cho minh",
+                "di theo", "theo minh", "theo toi", "di cung", "lai day", "bam theo", "qua day",
+                "dung dan", "ngung dan", "thoi khong tim nua", "thoi khong dan nua", "dung dan duong", "ngung dan duong", "dung tim nua", "thoi khong dan", "dung tim", "ngung tim",
+                "tim lang", "dan den lang", "dan toi lang", "ngoi lang", "village", "lang khac",
+                "tim ham mo", "tim mo", "ham mo", "khu mo", "mineshaft", "mo khac",
+                "tim rung", "khu rung", "forest", "rung khac", "rung",
+                "phieu luu", "dan duong", "kham pha", "dan di tim", "dan minh di", "di choi", "dao choi",
+                "bao xa", "sap toi chua", "toi chua", "con xa khong")) {
             if (addressesBorya(message)) {
                 String cleanTask = rawMessage.replaceFirst("(?i)^borya[,:\\s]*", "").trim();
                 if (!cleanTask.isEmpty()) {
@@ -264,7 +283,7 @@ public final class BoryaNaturalClient implements ClientModInitializer {
         }
         if (containsAny(message, "ten toi", "ten minh", "toi ten gi", "nho ten"))
             return "Chủ nhân là " + playerName + ". Tôi nhớ chứ! Mèo có thể quên bữa sáng, nhưng không quên đồng đội.";
-        if (containsAny(message, "ban nho", "nho gi", "ky niem", "ki niem", "lan truoc"))
+        if (containsAny(message, "ban nho", "nho gi", "ky niem", "ki niem", "lan truoc", "borya nho", "borya nho la", "ki niem cua chung ta", "ky niem cua chung ta"))
             return BoryaMemoryStore.memorySummary();
         if (containsAny(message, "quan he", "ban be", "than thiet", "tin toi"))
             return "Tôi nghĩ chúng ta là " + BoryaMemoryStore.relationshipDescription() + ". Độ thân thiết: " + bond + "/100. Đừng để con số đó làm chủ nhân kiêu ngạo nhé!";

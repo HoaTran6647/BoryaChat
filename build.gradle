@@ -26,11 +26,6 @@ dependencies {
     mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
     modImplementation 'net.fabricmc:fabric-loader:0.17.2'
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.19+1.21.1'
-
-    // Compile-time Mixin annotations and refmap generation for the rain-priority hook.
-    compileOnly 'net.fabricmc:sponge-mixin:0.15.0+mixin.0.8.7'
-    annotationProcessor 'net.fabricmc:sponge-mixin:0.15.0+mixin.0.8.7'
-
 }
 
 loom {
@@ -40,9 +35,6 @@ loom {
             sourceSet sourceSets.main
             sourceSet sourceSets.client
         }
-    }
-    mixin {
-        defaultRefmapName = 'mimichat-refmap.json'
     }
 }
 
@@ -64,8 +56,4 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
 }
-loom {
-    mixin {
-        useLegacyMixinAp = false
-    }
-}
+

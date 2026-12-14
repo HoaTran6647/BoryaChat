@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "mimichat",
-  "version": "${version}",
+  "version": "2.0.0",
   "name": "MimiChat Ultimate - Borya Companion",
   "description": "Unified Borya companion: original dialogue, server-side navigation and tasks, persistent memory, relationship, mood and natural Vietnamese chat.",
   "environment": "*",
@@ -20,8 +20,6 @@
     "java": ">=21",
     "fabric-api": "*",
     "mcfriend": ">=1.5.1"
-  },
-  "mixins": [
-    "mimichat.mixins.json"
-  ]
+  }
 }
+

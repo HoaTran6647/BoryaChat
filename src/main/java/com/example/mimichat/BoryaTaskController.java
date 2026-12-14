@@ -64,7 +64,10 @@ public final class BoryaTaskController implements ModInitializer {
         if ("stop".equals(request) || "stay".equals(request)) {
             SESSIONS.remove(player.getUuid());
             MobEntity nearbyBuddy = findBuddy(world, player);
-            if (nearbyBuddy != null) nearbyBuddy.getNavigation().stop();
+            if (nearbyBuddy != null) {
+                if (nearbyBuddy.hasVehicle()) nearbyBuddy.stopRiding();
+                nearbyBuddy.getNavigation().stop();
+            }
             tell(player, "Được rồi, mình sẽ dừng lại và chờ chủ nhân.");
             return;
         }
@@ -89,41 +92,59 @@ public final class BoryaTaskController implements ModInitializer {
         }
 
         BlockPos origin = player.getBlockPos();
-                boolean findNew = request.endsWith(":new");
+        boolean findNew = request.endsWith(":new");
         String target = findNew ? request.substring(0, request.length() - 4) : request;
         BlockPos prevDest = LAST_DESTINATIONS.get(player.getUuid());
-        if (findNew && prevDest != null && !(origin.getSquaredDistance(prevDest) > 14400.0)) {
-            double angle = world.random.nextDouble() * Math.PI * 2.0;
-            origin = origin.add((int) (Math.cos(angle) * 320), 0, (int) (Math.sin(angle) * 320));
+
+        if (findNew && prevDest != null) {
+            double dx = origin.getX() - prevDest.getX();
+            double dz = origin.getZ() - prevDest.getZ();
+            double d = Math.hypot(dx, dz);
+            if (d < 50.0) {
+                double angle = world.random.nextDouble() * Math.PI * 2.0;
+                origin = origin.add((int) (Math.cos(angle) * 500), 0, (int) (Math.sin(angle) * 500));
+            } else {
+                origin = origin.add((int) ((dx / d) * 500), 0, (int) ((dz / d) * 500));
+            }
         }
 
         BlockPos destination = null;
         String label;
         switch (target) {
-
             case "village" -> {
                 destination = world.locateStructure(StructureTags.VILLAGE, origin, 64, false);
-                label = "ngôi làng gần nhất";
+                label = findNew ? "ngôi làng mới khác" : "ngôi làng gần nhất";
             }
             case "mineshaft" -> {
                 destination = world.locateStructure(StructureTags.MINESHAFT, origin, 64, false);
-                label = "hầm mỏ bỏ hoang";
+                label = findNew ? "hầm mỏ mới khác" : "hầm mỏ bỏ hoang";
             }
             case "forest" -> {
                 var found = world.locateBiome(b -> b.isIn(net.minecraft.registry.tag.BiomeTags.IS_FOREST), origin, 1600, 32, 64);
                 destination = found != null ? found.getFirst() : null;
-                label = "khu rừng gần nhất";
+                label = findNew ? "khu rừng mới khác" : "khu rừng gần nhất";
             }
-
             default -> {
                 destination = world.locateStructure(StructureTags.VILLAGE, origin, 40, false);
-                label = "ngôi làng gần đây";
+                label = "vùng đất mới";
                 if (destination == null) {
                     double angle = world.random.nextDouble() * Math.PI * 2.0;
                     destination = new BlockPos(origin.getX() + (int) (Math.cos(angle) * 120),
                             origin.getY(), origin.getZ() + (int) (Math.sin(angle) * 120));
                     label = "vùng đất mới phía xa";
                 }
+            }
+        }
+
+        if (findNew && prevDest != null && destination != null && destination.getSquaredDistance(prevDest) < 10000) {
+            origin = origin.add(600, 0, 600);
+            if ("village".equals(target)) {
+                destination = world.locateStructure(StructureTags.VILLAGE, origin, 80, false);
+            } else if ("mineshaft".equals(target)) {
+                destination = world.locateStructure(StructureTags.MINESHAFT, origin, 80, false);
+            } else if ("forest".equals(target)) {
+                var found = world.locateBiome(b -> b.isIn(net.minecraft.registry.tag.BiomeTags.IS_FOREST), origin, 2000, 32, 64);
+                if (found != null) destination = found.getFirst();
             }
         }
 
@@ -145,26 +166,38 @@ public final class BoryaTaskController implements ModInitializer {
             Session session = entry.getValue();
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(playerId);
             if (player == null || !player.isAlive() || (session.state() == State.GUIDE && session.ticksLeft() <= 0)) {
+                if (entity instanceof MobEntity b && b.hasVehicle()) b.stopRiding();
                 SESSIONS.remove(playerId);
                 continue;
             }
             ServerWorld world = player.getServerWorld();
             Entity entity = world.getEntity(session.buddyId());
-                       if (!(entity instanceof MobEntity buddy) || !buddy.isAlive()) {
+            if (!(entity instanceof MobEntity buddy) || !buddy.isAlive()) {
                 SESSIONS.remove(playerId);
                 continue;
             }
             suppressRainShelterGoals(buddy);
- 
-                                                if (session.state() == State.FOLLOW && player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
-                if (buddy.getVehicle() != boat && !(buddy.squaredDistanceTo(boat) > 36.0) && !(boat.getPassengerList().size() > 1)) {
-                    buddy.startRiding(boat, true);
+
+            // LOGIC THUYỀN THEO TRẠNG THÁI (FOLLOW vs GUIDE)
+            if (session.state() == State.FOLLOW) {
+                if (player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity playerBoat) {
+                    if (playerBoat.getFirstPassenger() == player) {
+                        if (buddy.getVehicle() != playerBoat && playerBoat.getPassengerList().size() < 2 && buddy.squaredDistanceTo(playerBoat) <= 64.0) {
+                            buddy.startRiding(playerBoat, true);
+                        }
+                    }
+                    if (buddy.getVehicle() == playerBoat) {
+                        continue;
+                    }
+                } else {
+                    if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity) {
+                        buddy.stopRiding();
+                    }
                 }
-                if (buddy.getVehicle() == boat) continue;
             } else if (session.state() == State.GUIDE) {
                 double arriveDist = Math.sqrt(buddy.squaredDistanceTo(
                         session.destination().getX(), buddy.getY(), session.destination().getZ()));
-                if (!(arriveDist > 14.0)) {
+                if (arriveDist <= 14.0) {
                     if (buddy.hasVehicle()) buddy.stopRiding();
                     if (player.hasVehicle()) player.stopRiding();
                     buddy.getNavigation().stop();
@@ -174,39 +207,58 @@ public final class BoryaTaskController implements ModInitializer {
                 }
 
                 net.minecraft.entity.vehicle.BoatEntity boat = null;
-                if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity b) {
-                    boat = b;
-                } else if (player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity playerBoat && !(playerBoat.getPassengerList().size() > 1) && !(buddy.squaredDistanceTo(playerBoat) > 64.0)) {
-                    buddy.startRiding(playerBoat, true);
-                    boat = playerBoat;
+                if (player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity pb) {
+                    boat = pb;
+                } else if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity bb) {
+                    boat = bb;
                 } else {
-                    for (net.minecraft.entity.vehicle.BoatEntity nearBoat : world.getEntitiesByClass(
-                            net.minecraft.entity.vehicle.BoatEntity.class, buddy.getBoundingBox().expand(5.0), e -> !(e.getPassengerList().size() > 1))) {
-                        buddy.startRiding(nearBoat, true);
-                        boat = nearBoat;
-                        break;
+                    var nearBoats = world.getEntitiesByClass(net.minecraft.entity.vehicle.BoatEntity.class,
+                            buddy.getBoundingBox().expand(5.0), Entity::isAlive);
+                    if (!nearBoats.isEmpty()) {
+                        boat = nearBoats.get(0);
                     }
                 }
-                if (boat != null && buddy.getVehicle() == boat) {
-                    double dx = session.destination().getX() - boat.getX();
-                    double dz = session.destination().getZ() - boat.getZ();
-                    double dist = Math.hypot(dx, dz);
-                    if (dist > 6.0) {
-                        float targetYaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
-                        // Né chướng ngại vật phía trước mũi thuyền (đảo, bờ đất, đá)
-                        double rad = Math.toRadians(targetYaw + 90.0f);
-                        BlockPos frontPos = BlockPos.ofFloored(boat.getX() + Math.cos(rad) * 3.0, boat.getY() + 0.4, boat.getZ() + Math.sin(rad) * 3.0);
-                        if (!world.getBlockState(frontPos).isAir() && !world.getFluidState(frontPos).isIn(FluidTags.WATER)) {
-                            targetYaw += 55.0f;
-                            rad = Math.toRadians(targetYaw + 90.0f);
+
+                if (boat != null) {
+                    // Đảm bảo Borya luôn là hành khách đầu tiên (firstPassenger - ghế lái phía trước)
+                    // và người chơi ngồi ghế sau (nếu người chơi lên trước thì tự động sắp xếp lại)
+                    if (boat.getFirstPassenger() != buddy) {
+                        boolean playerWasRiding = boat.getPassengerList().contains(player);
+                        if (buddy.getVehicle() == boat) buddy.stopRiding();
+                        if (playerWasRiding) player.stopRiding();
+                        buddy.startRiding(boat, true);
+                        if (playerWasRiding) {
+                            player.startRiding(boat, true);
                         }
-                        boat.setYaw(targetYaw);
-                        buddy.setYaw(targetYaw);
-                        double speed = boat.getPassengerList().contains(player) ? 0.42 : 0.08;
-                        boat.setVelocity(Math.cos(rad) * speed, boat.getVelocity().y, Math.sin(rad) * speed);
-                        boat.velocityModified = true;
                     }
-                    continue;
+                    if (!boat.getPassengerList().contains(player) && player.squaredDistanceTo(boat) <= 25.0 && boat.getPassengerList().size() < 2) {
+                        player.startRiding(boat, true);
+                    }
+
+                    if (buddy.getVehicle() == boat && boat.getFirstPassenger() == buddy) {
+                        double dx = session.destination().getX() - boat.getX();
+                        double dz = session.destination().getZ() - boat.getZ();
+                        double dist = Math.hypot(dx, dz);
+                        if (dist > 6.0) {
+                            float targetYaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
+                            // Né chướng ngại vật phía trước mũi thuyền (đảo, bờ đất, đá)
+                            double rad = Math.toRadians(targetYaw + 90.0f);
+                            BlockPos frontPos = BlockPos.ofFloored(boat.getX() + Math.cos(rad) * 3.0, boat.getY() + 0.4, boat.getZ() + Math.sin(rad) * 3.0);
+                            if (!world.getBlockState(frontPos).isAir() && !world.getFluidState(frontPos).isIn(FluidTags.WATER)) {
+                                targetYaw += 55.0f;
+                                rad = Math.toRadians(targetYaw + 90.0f);
+                            }
+                            boat.setYaw(targetYaw);
+                            buddy.setYaw(targetYaw);
+                            boolean hasPlayer = boat.getPassengerList().contains(player);
+                            double speed = hasPlayer ? 0.42 : 0.08;
+                            boat.setVelocity(Math.cos(rad) * speed, boat.getVelocity().y, Math.sin(rad) * speed);
+                            boat.velocityModified = true;
+                        }
+                        continue;
+                    }
+                } else if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity) {
+                    buddy.stopRiding();
                 }
             } else if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity) {
                 buddy.stopRiding();
@@ -269,11 +321,11 @@ public final class BoryaTaskController implements ModInitializer {
                     }
                 } else {
                     // Luôn giữ lệnh dẫn đường liên tục để chặn AI đi lang thang xen vào
-                    if (refresh == 0 || buddy.getNavigation().isIdle()) {
+                    if (refresh <= 0 || buddy.getNavigation().isIdle()) {
                         buddy.getNavigation().startMovingTo(stepX, buddy.getY(), stepZ, 1.25);
                         refresh = 12;
                     }
-                    // Chỉ tính bị kẹt khi thực thể thật sự đứng yên tại chỗ (vận tốc ngang gần bằng 0)
+                    // Chỉ tính bị kẹt khi thực thể thật sự đứng yên tại chỗ (vận tốc ngang gần bằng 0) liên tục ít nhất 45 ticks
                     if (buddy.getVelocity().horizontalLengthSquared() < 0.0004) {
                         stuck++;
                         if (stuck >= 45 && warningCooldown == 0) {
