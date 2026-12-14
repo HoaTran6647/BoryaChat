@@ -159,9 +159,23 @@ public final class BoryaTaskController implements ModInitializer {
                                                 if (session.state() == State.FOLLOW && player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
                 if (buddy.getVehicle() != boat && !(buddy.squaredDistanceTo(boat) > 36.0) && !(boat.getPassengerList().size() > 1)) {
                     buddy.startRiding(boat, true);
+            if (session.state() == State.FOLLOW && player.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
+                if (buddy.getVehicle() != boat && !(buddy.squaredDistanceTo(boat) > 36.0) && !(boat.getPassengerList().size() > 1)) {
+                    buddy.startRiding(boat, true);
                 }
                 if (buddy.getVehicle() == boat) continue;
             } else if (session.state() == State.GUIDE) {
+                double arriveDist = Math.sqrt(buddy.squaredDistanceTo(
+                        session.destination().getX(), buddy.getY(), session.destination().getZ()));
+                if (!(arriveDist > 14.0)) {
+                    if (buddy.hasVehicle()) buddy.stopRiding();
+                    if (player.hasVehicle()) player.stopRiding();
+                    buddy.getNavigation().stop();
+                    tell(player, "Tới nơi rồi! Đây chính là " + session.label() + " nè!");
+                    SESSIONS.remove(playerId);
+                    continue;
+                }
+
                 net.minecraft.entity.vehicle.BoatEntity boat = null;
                 if (buddy.getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity b) {
                     boat = b;
@@ -181,11 +195,18 @@ public final class BoryaTaskController implements ModInitializer {
                     double dz = session.destination().getZ() - boat.getZ();
                     double dist = Math.hypot(dx, dz);
                     if (dist > 6.0) {
-                        float yaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
-                        boat.setYaw(yaw);
-                        buddy.setYaw(yaw);
-                        double speed = boat.getPassengerList().contains(player) ? 0.45 : 0.12;
-                        boat.setVelocity((dx / dist) * speed, boat.getVelocity().y, (dz / dist) * speed);
+                        float targetYaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
+                        // Né chướng ngại vật phía trước mũi thuyền (đảo, bờ đất, đá)
+                        double rad = Math.toRadians(targetYaw + 90.0f);
+                        BlockPos frontPos = BlockPos.ofFloored(boat.getX() + Math.cos(rad) * 3.0, boat.getY() + 0.4, boat.getZ() + Math.sin(rad) * 3.0);
+                        if (!world.getBlockState(frontPos).isAir() && !world.getFluidState(frontPos).isIn(FluidTags.WATER)) {
+                            targetYaw += 55.0f;
+                            rad = Math.toRadians(targetYaw + 90.0f);
+                        }
+                        boat.setYaw(targetYaw);
+                        buddy.setYaw(targetYaw);
+                        double speed = boat.getPassengerList().contains(player) ? 0.42 : 0.08;
+                        boat.setVelocity(Math.cos(rad) * speed, boat.getVelocity().y, Math.sin(rad) * speed);
                         boat.velocityModified = true;
                     }
                     continue;
@@ -194,40 +215,27 @@ public final class BoryaTaskController implements ModInitializer {
                 buddy.stopRiding();
             }
 
-
             if (session.state() == State.WORK) {
                 if (session.ticksLeft() <= 1) {
                     SESSIONS.remove(playerId);
                 } else {
                     SESSIONS.put(playerId, new Session(session.buddyId(), State.WORK,
-                            session.destination(), session.label(), session.ticksLeft() - 1,
-                            0, 0, 0));
+                            session.destination(), session.label(), session.ticksLeft() - 1, 0, 0, 0));
                 }
                 continue;
             }
 
             if (session.state() == State.FOLLOW) {
                 double distanceSquared = buddy.squaredDistanceTo(player);
-                if (distanceSquared > FOLLOW_STOP_DISTANCE * FOLLOW_STOP_DISTANCE
-                        && session.refreshTicks() <= 0) {
-                    // Keep pursuing even if the player temporarily gets far away.
-                    double speed = distanceSquared > 18.0 * 18.0 ? 1.25 : 1.15;
+                if (distanceSquared > FOLLOW_STOP_DISTANCE * FOLLOW_STOP_DISTANCE) {
+                    double speed = distanceSquared > 10.0 * 10.0 ? 1.35 : 1.2;
                     buddy.getNavigation().startMovingTo(player, speed);
-                } else if (distanceSquared <= FOLLOW_STOP_DISTANCE * FOLLOW_STOP_DISTANCE) {
+                } else {
                     buddy.getNavigation().stop();
                     buddy.getLookControl().lookAt(player, 30.0f, 30.0f);
                 }
                 SESSIONS.put(playerId, new Session(session.buddyId(), State.FOLLOW,
-                        player.getBlockPos(), session.label(), Integer.MAX_VALUE, 0, 0,
-                        session.refreshTicks() <= 0 ? 10 : session.refreshTicks() - 1));
-                continue;
-            }
-
-            double destinationDistance = Math.sqrt(buddy.squaredDistanceTo(
-                    session.destination().getX(), buddy.getY(), session.destination().getZ()));
-            if (destinationDistance <= 14.0) {
-                tell(player, "Tới nơi rồi! Đây chính là " + session.label() + " nè!");
-                SESSIONS.remove(playerId);
+                        player.getBlockPos(), "chủ nhân", Integer.MAX_VALUE, 0, 0, 0));
                 continue;
             }
 
@@ -244,15 +252,15 @@ public final class BoryaTaskController implements ModInitializer {
                 }
             }
 
-            if (buddy.squaredDistanceTo(player) > 18.0 * 18.0) {
+            if (buddy.squaredDistanceTo(player) > 22.0 * 22.0) {
                 buddy.getNavigation().stop();
                 buddy.getLookControl().lookAt(player, 30.0f, 30.0f);
-            } else if (refresh == 0) {
+            } else {
                 double dx = session.destination().getX() - buddy.getX();
                 double dz = session.destination().getZ() - buddy.getZ();
-                double length = Math.max(1.0, Math.sqrt(dx * dx + dz * dz));
-                double stepX = buddy.getX() + (dx / length) * Math.min(14.0, length);
-                double stepZ = buddy.getZ() + (dz / length) * Math.min(14.0, length);
+                double length = Math.max(1.0, Math.hypot(dx, dz));
+                double stepX = buddy.getX() + (dx / length) * Math.min(18.0, length);
+                double stepZ = buddy.getZ() + (dz / length) * Math.min(18.0, length);
                 BlockPos ahead = BlockPos.ofFloored(buddy.getX() + (dx / length) * 2.5,
                         buddy.getY() - 0.5, buddy.getZ() + (dz / length) * 2.5);
                 boolean waterAhead = buddy.isTouchingWater() || world.getFluidState(ahead).isIn(FluidTags.WATER);
@@ -260,27 +268,33 @@ public final class BoryaTaskController implements ModInitializer {
                     buddy.getNavigation().stop();
                     if (warningCooldown == 0) {
                         tell(player, "Phía trước có nước. Mình chờ chủ nhân tìm lối qua an toàn nhé!");
-                        warningCooldown = 260;
+                        warningCooldown = 300;
                     }
                 } else {
-                    boolean accepted = buddy.getNavigation().startMovingTo(stepX, buddy.getY(), stepZ, 1.15);
-                    if (!accepted && buddy.getNavigation().isIdle()) {
+                    // Luôn giữ lệnh dẫn đường liên tục để chặn AI đi lang thang xen vào
+                    if (refresh == 0 || buddy.getNavigation().isIdle()) {
+                        buddy.getNavigation().startMovingTo(stepX, buddy.getY(), stepZ, 1.25);
+                        refresh = 12;
+                    }
+                    // Chỉ tính bị kẹt khi thực thể thật sự đứng yên tại chỗ (vận tốc ngang gần bằng 0)
+                    if (buddy.getVelocity().horizontalLengthSquared() < 0.0004) {
                         stuck++;
-                        if (stuck >= 4 && warningCooldown == 0) {
-                            tell(player, "Đường phía trước có vẻ bị chặn. Mình cần tìm đường vòng.");
-                            warningCooldown = 260;
+                        if (stuck >= 45 && warningCooldown == 0) {
+                            tell(player, "Đường phía trước hơi khó đi. Mình đang tìm lối vòng nhé!");
+                            warningCooldown = 300;
                             stuck = 0;
                         }
                     } else {
                         stuck = 0;
                     }
                 }
-                refresh = 20;
             }
+
             SESSIONS.put(playerId, new Session(session.buddyId(), State.GUIDE,
                     session.destination(), session.label(), session.ticksLeft() - 1,
                     warningCooldown, stuck, refresh));
         }
+
     }
 
     /** Used by the shelter mixin to let an explicit player task outrank idle rain sheltering. */
