@@ -314,6 +314,23 @@ public final class MimiChatClient implements ClientModInitializer {
             triggerTask(buddy, name, "stay");
             return pick("Rõ rồi! Mình sẽ đứng yên ở đây chờ bạn quay lại!", "Ok, mình không chạy lung tung đâu!");
         }
+        // 2.5. LƯU NHÀ, DẪN VỀ NHÀ, HỎI VỊ TRÍ & HƯỚNG DẪN LỆNH MỚI
+        if (hasPhrase(rest, "nho nha", "luu nha", "luu toa do", "day la can cu", "nho cho nay")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("sethome"));
+            return "Để mình đánh dấu tọa độ căn cứ ở đây vào sổ mèo nhé!";
+        }
+        if (hasPhrase(rest, "dan ve nha", "quay ve nha", "ve can cu", "tim duong ve nha")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("home"));
+            return "Ok luôn! Để mình dẫn chủ nhân quay về căn cứ đã lưu nhé!";
+        }
+        if (hasPhrase(rest, "dang o dau", "vi tri", "toa do", "trang thai")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("where"));
+            return "Mình đây! Để mình báo tọa độ ngay nhé!";
+        }
+        if (hasPhrase(rest, "giup gi duoc", "lam duoc gi", "danh sach lenh", "huong dan")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("help"));
+            return "Đây là toàn bộ các lệnh mình hỗ trợ nè!";
+        }
 
         // 3. HỎI TRẠNG THÁI / KHOẢNG CÁCH
         if (hasPhrase(rest, "bao xa", "sap toi chua", "toi chua", "con xa khong")) {
@@ -376,8 +393,11 @@ public final class MimiChatClient implements ClientModInitializer {
             return executeTaskWithContext(buddy, name, "breed", "BREED", rest, "Ok luôn! Để mình đi cho đám vật nuôi ăn nhé!", "Hôm nay mình hơi mệt, lát nữa mình đi chăm đàn thú sau nhé!");
         if (hasPhrase(rest, "xay nha", "xay dung", "dung nha", "xay cong trinh", "cu tru"))
             return executeTaskWithContext(buddy, name, "build", "BUILD", rest, "Tuân lệnh! Để mình bắt tay vào xây dựng ngay đây!", "Xây dựng tốn sức lắm, cho mình nghỉ ngơi chút rồi làm nhé!");
-        if (hasPhrase(rest, "bao ve", "danh quai", "chien dau", "ho ve", "canh gac"))
+                if (hasPhrase(rest, "bao ve", "danh quai", "chien dau", "ho ve", "canh gac")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("guard"));
             return executeTaskWithContext(buddy, name, "guard", "GUARD", rest, "Rõ rồi! Mình sẽ đứng cạnh bảo vệ bạn hết mình!", "Mình đang hơi run, để mình lấy lại bình tĩnh rồi chiến đấu nhé!");
+        }
+
         if (hasPhrase(rest, "nau an", "nuong thit", "nuong ca", "nau do an", "lam do an"))
             return executeTaskWithContext(buddy, name, "cook", "COOK", rest, "Ok luôn! Để mình nhóm lửa nướng đồ ăn thơm phức cho nhé!", "Hôm nay mình hơi mỏi tay, lát nữa mình nấu ăn sau nhé!");
 
