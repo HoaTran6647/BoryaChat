@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.util.ActionResult;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
@@ -52,6 +54,24 @@ public final class BoryaTaskController implements ModInitializer {
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 SESSIONS.remove(handler.getPlayer().getUuid()));
+                UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (!world.isClient && player instanceof ServerPlayerEntity sp) {
+                Session s = SESSIONS.get(sp.getUuid());
+                if (s != null && s.state() == State.GUIDE) {
+                    BoatEntity targetBoat = null;
+                    if (entity instanceof BoatEntity b) targetBoat = b;
+                    else if (entity.getVehicle() instanceof BoatEntity b) targetBoat = b;
+                    if (targetBoat != null && targetBoat.getFirstPassenger() != null
+                            && targetBoat.getFirstPassenger().getUuid().equals(s.buddyId())
+                            && !(targetBoat.getPassengerList().size() > 1)) {
+                        sp.startRiding(targetBoat, false);
+                        return ActionResult.SUCCESS;
+                    }
+                }
+            }
+            return ActionResult.PASS;
+        });
+
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
     }
     private void handleRequest(ServerPlayerEntity player, String request) {
