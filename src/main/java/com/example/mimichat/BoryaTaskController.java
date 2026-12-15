@@ -321,40 +321,28 @@ public final class BoryaTaskController implements ModInitializer {
                 continue;
             }
 
-            if (!buddy.hasVehicle()) {
-                BoatEntity emptyBoat = world.getEntitiesByClass(BoatEntity.class, buddy.getBoundingBox().expand(5.0),
-                        b -> b.isAlive() && b.getPassengerList().isEmpty())
-                        .stream().min(Comparator.comparingDouble(buddy::squaredDistanceTo)).orElse(null);
-                if (emptyBoat != null) buddy.startRiding(emptyBoat, true);
-            }
-
-            if (buddy.getVehicle() instanceof BoatEntity boat && boat.getFirstPassenger() == buddy) {
-                if (boat.getPassengerList().contains(player)) {
-                    double dx = session.destination().getX() - boat.getX();
-                    double dz = session.destination().getZ() - boat.getZ();
-                    if (Math.hypot(dx, dz) > 6.0) {
-                        float targetYaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
-                        double rad = Math.toRadians(targetYaw + 90.0f);
-                        BlockPos frontPos = BlockPos.ofFloored(boat.getX() + Math.cos(rad) * 3.0,
-                                boat.getY() + 0.4, boat.getZ() + Math.sin(rad) * 3.0);
-                        if (!world.getBlockState(frontPos).isAir() && !world.getFluidState(frontPos).isIn(FluidTags.WATER)) {
-                            targetYaw += 45.0f;
-                            rad = Math.toRadians(targetYaw + 90.0f);
-                        }
-                        boat.setYaw(targetYaw);
-                        buddy.setYaw(targetYaw);
-                        boat.setVelocity(Math.cos(rad) * 0.42, boat.getVelocity().y, Math.sin(rad) * 0.42);
-                        boat.velocityModified = true;
-                    }
-                } else {
-                    boat.setVelocity(0.0, boat.getVelocity().y, 0.0);
-                    boat.velocityModified = true;
+                        if (player.getVehicle() instanceof BoatEntity boat) {
+                if (boat.getFirstPassenger() == player && buddy.getVehicle() != boat
+                        && !(boat.getPassengerList().size() > 1) && !(buddy.squaredDistanceTo(boat) > 64.0)) {
+                    buddy.startRiding(boat, true);
                 }
+                double dx = session.destination().getX() - boat.getX();
+                double dz = session.destination().getZ() - boat.getZ();
+                int dist = (int) Math.hypot(dx, dz);
+                double targetAngle = Math.toDegrees(Math.atan2(dz, dx)) - 90.0;
+                double diff = ((targetAngle - player.getYaw()) % 360.0 + 540.0) % 360.0 - 180.0;
+                String dirText = Math.abs(diff) <= 20.0 ? "Đi thẳng trước mặt"
+                        : (diff > 20.0 && diff <= 150.0 ? "Quay sang PHẢI"
+                        : (diff < -20.0 && diff >= -150.0 ? "Quay sang TRÁI" : "Quay đầu lại"));
+                player.sendMessage(Text.literal("§e[Hoa tiêu Borya] §f" + dirText + " §7(" + session.label() + " - còn " + dist + "m)"), true);
                 SESSIONS.put(playerId, new Session(session.buddyId(), State.GUIDE,
                         session.destination(), session.label(), session.ticksLeft() - 1,
                         warningCooldown, 0, 0, treasureCooldown, lowHealthCooldown));
                 continue;
+            } else if (buddy.getVehicle() instanceof BoatEntity) {
+                buddy.stopRiding();
             }
+
 
             if (warningCooldown == 0 && session.ticksLeft() % 40 == 0) {
                 boolean hostileNearby = !world.getEntitiesByClass(HostileEntity.class,
