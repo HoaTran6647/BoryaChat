@@ -331,6 +331,23 @@ public final class MimiChatClient implements ClientModInitializer {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("help"));
             return "Đây là toàn bộ các lệnh mình hỗ trợ nè!";
         }
+        // 2.6. BIỂU CẢM HÀNH ĐỘNG (NHẢY, ĂN MỪNG, NGỒI, ĐỨNG IM)
+        if (hasPhrase(rest, "nhay", "nhay mua", "dieu nhay", "nhay di")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("dance"));
+            return pick("Lên nhạc nào! Xem điệu nhảy mèo của mình nè!", "Ok luôn! Nhảy một điệu cho đỡ mỏi chân nha!");
+        }
+        if (hasPhrase(rest, "an mung", "quay len", "hoan ho", "chuc mung")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("celebrate"));
+            return pick("Hoan hô! Quẩy lên thôi chủ nhân ơi!", "Tuyệt vời quá! Ăn mừng chiến thắng nào!");
+        }
+        if (hasPhrase(rest, "ngoi", "ngoi xuong", "nghi chan")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("sit"));
+            return pick("Được thôi, mình ngồi xuống nghỉ chút cho đỡ mỏi bốn chân!", "Ok chủ nhân, mình ngồi ngay đây!");
+        }
+        if (hasPhrase(rest, "dung im", "bat dong", "nghiem")) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new GuidePayload("freeze"));
+            return "Rõ! Mình đứng im như tượng luôn đây!";
+        }
 
         // 3. HỎI TRẠNG THÁI / KHOẢNG CÁCH
         if (hasPhrase(rest, "bao xa", "sap toi chua", "toi chua", "con xa khong")) {
