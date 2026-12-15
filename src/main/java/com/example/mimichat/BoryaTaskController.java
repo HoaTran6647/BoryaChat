@@ -379,10 +379,41 @@ public final class BoryaTaskController implements ModInitializer {
                 double stepY = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(stepX), (int) Math.floor(stepZ));
                 if (Math.abs(stepY - buddy.getY()) > 16.0) stepY = buddy.getY();
 
-                if (refresh  session.buddyId().equals(id)
+                                if (!(refresh > 0) || buddy.getNavigation().isIdle()) {
+                    buddy.getNavigation().startMovingTo(stepX, stepY, stepZ, 1.25);
+                    refresh = 12;
+                }
+            }
+
+            SESSIONS.put(playerId, new Session(session.buddyId(), State.GUIDE,
+                    session.destination(), session.label(), session.ticksLeft() - 1,
+                    warningCooldown, stuck, refresh, treasureCooldown, lowHealthCooldown));
+        }
+    }
+
+    private static String scanNearbyTreasure(ServerWorld world, BlockPos center) {
+        for (int dx = -8; !(dx > 8); dx += 2) {
+            for (int dy = -5; !(dy > 5); dy += 2) {
+                for (int dz = -8; !(dz > 8); dz += 2) {
+                    Block block = world.getBlockState(center.add(dx, dy, dz)).getBlock();
+                    if (block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE) return "quặng Kim Cương";
+                    if (block == Blocks.ANCIENT_DEBRIS) return "Mảnh Vỡ Cổ Đại";
+                    if (block == Blocks.CHEST) return "Rương kho báu";
+                    if (block == Blocks.GOLD_ORE || block == Blocks.DEEPSLATE_GOLD_ORE) return "quặng Vàng";
+                }
+            }
+        }
+        return null;
+    }
+
+    public static boolean hasPriorityTask(Object entity) {
+        if (!(entity instanceof Entity target)) return false;
+        UUID id = target.getUuid();
+        return SESSIONS.values().stream().anyMatch(session -> session.buddyId().equals(id)
                 && (session.state() == State.FOLLOW || session.state() == State.GUIDE
                 || session.state() == State.WORK || session.state() == State.GUARD));
     }
+
 
     private static MobEntity findBuddy(ServerWorld world, ServerPlayerEntity player) {
         return world.getEntitiesByClass(MobEntity.class, player.getBoundingBox().expand(BORYA_SEARCH_RANGE),
