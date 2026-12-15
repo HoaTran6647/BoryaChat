@@ -200,13 +200,72 @@ public final class BoryaTaskController implements ModInitializer {
             UUID playerId = entry.getKey();
             Session session = entry.getValue();
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(playerId);
-            if (player == null || !player.isAlive() || (session.state() == State.GUIDE && session.ticksLeft()  9.0) buddy.getNavigation().startMovingTo(player, 1.2);
+                                   if (player == null || !player.isAlive() || (session.state() == State.GUIDE && !(session.ticksLeft() > 0))) {
+                if (player != null) {
+                    Entity e = player.getServerWorld().getEntity(session.buddyId());
+                    if (e != null && e.hasVehicle()) e.stopRiding();
+                }
+                SESSIONS.remove(playerId);
+                continue;
+            }
+            ServerWorld world = player.getServerWorld();
+            Entity entity = world.getEntity(session.buddyId());
+            if (!(entity instanceof MobEntity buddy) || !buddy.isAlive() || buddy.getWorld() != world) {
+                SESSIONS.remove(playerId);
+                continue;
+            }
+            suppressRainShelterGoals(buddy);
+
+            int warningCooldown = Math.max(0, session.warningCooldown() - 1);
+            int stuck = session.stuckTicks();
+            int refresh = Math.max(0, session.refreshTicks() - 1);
+            int treasureCooldown = Math.max(0, session.treasureCooldown() - 1);
+            int lowHealthCooldown = Math.max(0, session.lowHealthCooldown() - 1);
+
+            if (lowHealthCooldown == 0 && !(buddy.getHealth() >= buddy.getMaxHealth() * 0.35f)) {
+                tell(player, "Máu mình đang thấp quá, chủ nhân cho mình xin ít thức ăn nhé!");
+                lowHealthCooldown = 600;
+            }
+
+            if (treasureCooldown == 0 && !(buddy.getBlockY() >= 50) && session.ticksLeft() % 100 == 0) {
+                String foundTreasure = scanNearbyTreasure(world, buddy.getBlockPos());
+                if (foundTreasure != null) {
+                    tell(player, "Mình cảm nhận thấy có " + foundTreasure + " ở ngay quanh đây!");
+                    treasureCooldown = 1200;
+                }
+            }
+
+            if (session.state() == State.WORK) {
+                if (!(session.ticksLeft() > 1)) {
+                    SESSIONS.remove(playerId);
+                } else {
+                    SESSIONS.put(playerId, new Session(session.buddyId(), State.WORK,
+                            session.destination(), session.label(), session.ticksLeft() - 1,
+                            warningCooldown, 0, 0, treasureCooldown, lowHealthCooldown));
+                }
+                continue;
+            }
+
+            if (session.state() == State.GUARD) {
+                HostileEntity target = (player.getAttacker() instanceof HostileEntity attacker && attacker.isAlive())
+                        ? attacker
+                        : world.getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(12.0), Entity::isAlive)
+                                .stream().min(Comparator.comparingDouble(buddy::squaredDistanceTo)).orElse(null);
+                if (target != null) {
+                    buddy.setTarget(target);
+                    buddy.getNavigation().startMovingTo(target, 1.35);
+                } else {
+                    buddy.setTarget(null);
+                    if (buddy.squaredDistanceTo(player) > 9.0) {
+                        buddy.getNavigation().startMovingTo(player, 1.2);
+                    }
                 }
                 SESSIONS.put(playerId, new Session(session.buddyId(), State.GUARD,
                         player.getBlockPos(), "hộ vệ", Integer.MAX_VALUE,
                         warningCooldown, 0, 0, treasureCooldown, lowHealthCooldown));
                 continue;
             }
+
             if (session.state() == State.FOLLOW) {
                 if (player.getVehicle() instanceof BoatEntity playerBoat) {
                     if (playerBoat.getFirstPassenger() == player && buddy.getVehicle() != playerBoat
